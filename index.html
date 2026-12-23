@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Flip 7 scorekeeper</title>
-<meta name="claude:search" content="A score tracker for the card game Flip 7, made for phones. Add or remove players, enter each round's scores by number or by tapping the cards, and see running totals race towards 200. Past rounds can be edited or deleted. Bright yellow scoreboard with a coloured lane per player.">
+<meta name="claude:search" content="A score tracker for the card game Flip 7, made for phones. Add or remove players, each with a random emoji you can change, enter each round's scores by number or by tapping the cards, and see running totals race towards 200. Past rounds can be edited or deleted. Bright yellow scoreboard with a coloured lane per player.">
+<meta name="app-version" content="2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffcf33" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#21143a" media="(prefers-color-scheme: dark)">
@@ -44,15 +45,18 @@ main{padding-bottom:150px}
 #win h2{font-size:34px;overflow-wrap:anywhere}#win p{margin:6px 0 0}
 #board{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 #board li{background:var(--card);border-radius:18px;overflow:hidden}
-.p{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:8px;align-items:center;padding:12px 12px 10px 16px}
+.p{display:grid;grid-template-columns:52px minmax(0,1fr) auto 64px;gap:7px;align-items:center;padding:12px 10px 10px}
+.face{position:relative;height:58px;padding:0 0 10px;font-size:32px;line-height:1;border-radius:16px}
 .name{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pos{display:inline-block;background:var(--soft);border-radius:8px;padding:0 7px;margin-right:7px;font-size:15px}.pos.first{background:var(--go);color:var(--goink)}
-.tot{font-size:36px}.next{font-size:15px;font-weight:600;color:var(--dim);margin-left:6px}
+.pos{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);background:var(--card);border:2px solid var(--soft);border-radius:9px;padding:2px 6px;font-size:13px;line-height:1.1}.pos.first{background:var(--go);border-color:var(--go);color:var(--goink)}
+.tline{white-space:nowrap}
+.tot{font-size:36px}.next{font-size:14px;font-weight:600;color:var(--dim);margin-left:4px}
 .score{text-align:center;font-family:Lilita,system-ui,sans-serif;font-size:26px;height:56px;padding:0 4px}
 .score::placeholder{color:var(--dim);opacity:1}
-.cardsbtn{height:56px;padding:0 12px}
+.cardsbtn{height:56px;padding:0 9px}
 .lane{height:12px;background:var(--soft)}.lane i{display:block;height:100%;border-radius:0 6px 6px 0;transition:width .5s}
 #add{margin-top:12px}
+#upd{margin-top:12px;background:var(--card);border-radius:18px;padding:10px 10px 10px 16px}
 </style>
 <div class="wrap">
 <header class="row"><div class="grow"><h1>Flip 7 scores</h1><p id="status" aria-live="polite"></p></div><button id="menu" type="button">Menu</button></header>
@@ -60,6 +64,7 @@ main{padding-bottom:150px}
 <section id="win" hidden aria-live="polite"></section>
 <ul id="board"></ul>
 <form id="add" class="row"><input id="newname" class="grow" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Player name" aria-label="Player name"><button type="submit" class="go">Add player</button></form>
+<div id="upd" class="row" role="status" hidden><span class="grow"><b>New version ready.</b> Your game is kept.</span><button type="button" id="doupd" class="go">Update</button></div>
 <style>
 #hist{margin-top:28px}#hist h2{font-size:24px;margin-bottom:4px}#hist p{margin:0 0 8px}
 .scroll{overflow-x:auto;background:var(--card);border-radius:18px}
@@ -83,6 +88,7 @@ dialog>.row:last-child{margin-top:18px}
 .pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .pick button{font-family:Lilita,system-ui,sans-serif;font-size:24px;font-weight:400;min-height:56px;padding:0}
 .pick button[aria-pressed=true]{background:var(--go);color:var(--goink)}
+#faces{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));margin-top:14px}#faces button{font-size:30px;min-height:52px}
 #sum{font-size:44px}
 .line{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:center;margin-top:8px}
 .man{display:grid;grid-template-columns:minmax(0,1fr) 48px auto;gap:8px;margin-top:8px}.man button{padding:0 12px}
@@ -98,6 +104,15 @@ dialog>.row:last-child{margin-top:18px}
 <h3>Number cards</h3><div class="pick" id="nums"></div>
 <h3>Bonus cards</h3><div class="pick" id="mods"></div>
 <div class="row"><button type="button" id="bust" class="bad grow">Bust (0)</button><button type="button" id="usecards" class="go grow">Use score</button></div>
+</dialog>
+
+<dialog id="facepick" aria-labelledby="ftitle">
+<div class="row"><h2 id="ftitle" class="grow"></h2><button type="button" data-close>Cancel</button></div>
+<h3><label for="custom">Use any emoji from your keyboard</label></h3>
+<div class="row"><input id="custom" class="grow" autocomplete="off" placeholder="Type one emoji"><button type="button" id="usecustom" class="go">Use</button></div>
+<p class="note" id="fnote" role="status"></p>
+<button type="button" id="randface" style="width:100%">Surprise me</button>
+<div class="pick" id="faces"></div>
 </dialog>
 
 <dialog id="edit" aria-labelledby="etitle">
@@ -117,6 +132,7 @@ dialog>.row:last-child{margin-top:18px}
 {
 const $=i=>document.getElementById(i),KEY='flip7-scores-v1';
 const COLORS=['#ff4b3e','#1597e5','#1fa65a','#f28a00','#9b45e0','#ec3f95','#00a3a3','#8a5a2b'];
+const FACES=[...'😀😂😎🤓🥳😜😇🤠🥸🤩😴🤪👻👽🤖🎃🤡👹👺🧙🧛🧟🧞🧜🧚🦸🦹🥷🎅🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐤🦉🦅🦆🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐢🐍🦎🦖🦕🐙🦑🦀🐡🐠🐬🐳🦈🐊🦓🦍🐘🦒🦘🦥🦦🦔🦩🦜🐿🐲🌵🍄🌻'];
 const NUMS=[...Array(13).keys()],MODS=[2,4,6,8,10];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const digits=(s,n=3)=>String(s).replace(/\D/g,'').slice(0,n);
@@ -125,6 +141,11 @@ let S={players:[],rounds:[],draft:{},picks:{},target:200},before=null,timer,cur,
 
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// A random face nobody else in the game has (repeats only once they have all been used).
+const randomFace=not=>{const used=S.players.map(p=>p.emoji).concat(not),free=FACES.filter(f=>!used.includes(f)),a=free.length?free:FACES;return a[Math.floor(Math.random()*a.length)]};
+// First whole emoji in a text, or '' if it doesn't start with one.
+const oneEmoji=s=>{s=s.trim();const g=window.Intl?.Segmenter?[...new Intl.Segmenter().segment(s)][0]?.segment:s.slice(0,16);return g&&/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(g)?g:''};
+const label=p=>esc(p.emoji+' '+p.name);
 const total=id=>S.rounds.reduce((a,r)=>a+(r[id]||0),0);
 const rank=()=>S.players.map(p=>({p,t:total(p.id)})).sort((a,b)=>b.t-a.t);
 // Equal totals share a position. No positions before the first saved round.
@@ -138,17 +159,17 @@ function render(){
   const res=result(),n=S.rounds.length,over=!!res.win;
   $('status').textContent=!S.players.length?'Who is playing?':over?'Game over after '+n+(n===1?' round':' rounds'):'Round '+(n+1)+', first to '+S.target;
   $('win').hidden=!res.win&&!res.tie;
-  $('win').innerHTML=res.win?`<h2>${esc(res.win.p.name)} wins!</h2><p>${res.win.t} points</p>`:res.tie?`<h2>It’s a tie!</h2><p>${res.tie.map(x=>esc(x.p.name)).join(' and ')} have ${res.tie[0].t} each. Play another round.</p>`:'';
-  $('board').innerHTML=S.players.map(p=>{const t=total(p.id);return `<li><div class="p"><div><div class="name">${n?`<span class="pos ${place(t)===1?'first':''}">${ord(place(t))}</span>`:''}${esc(p.name)}</div><span class="num tot">${t}</span><span class="next" id="next-${p.id}"></span></div>${over?'':`<button type="button" class="cardsbtn" data-cards="${p.id}" aria-label="Pick cards for ${esc(p.name)}">Cards</button><input class="score" id="s-${p.id}" data-score="${p.id}" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="3" placeholder="0" value="${esc(S.draft[p.id]||'')}" aria-label="Round score for ${esc(p.name)}">`}</div><div class="lane"><i style="width:${Math.min(100,t/S.target*100)}%;background:${COLORS[p.color%COLORS.length]}"></i></div></li>`}).join('');
+  $('win').innerHTML=res.win?`<h2>${label(res.win.p)} wins!</h2><p>${res.win.t} points</p>`:res.tie?`<h2>It’s a tie!</h2><p>${res.tie.map(x=>label(x.p)).join(' and ')} have ${res.tie[0].t} each. Play another round.</p>`:'';
+  $('board').innerHTML=S.players.map(p=>{const t=total(p.id);return `<li><div class="p"><button type="button" class="face" data-face="${p.id}" aria-label="Change emoji for ${esc(p.name)}${n?', '+ord(place(t))+' place':''}">${esc(p.emoji)}${n?`<span class="pos ${place(t)===1?'first':''}">${ord(place(t))}</span>`:''}</button><div><div class="name">${esc(p.name)}</div><div class="tline"><span class="num tot">${t}</span><span class="next" id="next-${p.id}"></span></div></div>${over?'':`<button type="button" class="cardsbtn" data-cards="${p.id}" aria-label="Pick cards for ${esc(p.name)}">Cards</button><input class="score" id="s-${p.id}" data-score="${p.id}" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="3" placeholder="0" value="${esc(S.draft[p.id]||'')}" aria-label="Round score for ${esc(p.name)}">`}</div><div class="lane"><i style="width:${Math.min(100,t/S.target*100)}%;background:${COLORS[p.color%COLORS.length]}"></i></div></li>`}).join('');
   S.players.forEach(p=>preview(p.id));
   $('add').hidden=over;
   $('hist').hidden=!n;
-  $('table').innerHTML=`<thead><tr><th>Round</th>${S.players.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${S.rounds.map((r,i)=>`<tr><td><button type="button" data-round="${i}" aria-label="Edit round ${i+1}">${i+1}</button></td>${S.players.map(p=>`<td>${r[p.id]||0}</td>`).join('')}</tr>`).reverse().join('')}</tbody>`;
+  $('table').innerHTML=`<thead><tr><th>Round</th>${S.players.map(p=>`<th>${label(p)}</th>`).join('')}</tr></thead><tbody>${S.rounds.map((r,i)=>`<tr><td><button type="button" data-round="${i}" aria-label="Edit round ${i+1}">${i+1}</button></td>${S.players.map(p=>`<td>${r[p.id]||0}</td>`).join('')}</tr>`).reverse().join('')}</tbody>`;
   $('bar').hidden=!S.players.length;
   $('save').textContent=over?'New game':'Save round '+(n+1);
   store();
 }
-function preview(id){const d=+S.draft[id]||0,e=$('next-'+id);if(e)e.textContent=d?'→ '+(total(id)+d):''}
+function preview(id){const d=+S.draft[id]||0,e=$('next-'+id);if(e)e.textContent=d?'→'+(total(id)+d):''}
 
 function act(msg,fn){before=JSON.stringify(S);fn();render();
   $('toast').firstElementChild.textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,7000)}
@@ -157,7 +178,7 @@ const reset=()=>{S.rounds=[];S.draft={};S.picks={}};
 
 $('add').onsubmit=e=>{e.preventDefault();const f=$('newname'),name=f.value.trim();if(!name){f.focus();return}
   const used=S.players.map(p=>p.color),free=COLORS.findIndex((_,i)=>!used.includes(i));
-  S.players.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,color:free<0?S.players.length:free});
+  S.players.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,emoji:randomFace(),color:free<0?S.players.length:free});
   f.value='';$('toast').hidden=true;render();f.focus()};
 
 $('board').addEventListener('input',e=>{const id=e.target.dataset.score;if(!id)return;
@@ -165,7 +186,16 @@ $('board').addEventListener('input',e=>{const id=e.target.dataset.score;if(!id)r
 $('board').addEventListener('focusin',e=>{if(e.target.dataset.score)e.target.select()});
 $('board').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.score)return;e.preventDefault();
   const a=[...document.querySelectorAll('[data-score]')],x=a[a.indexOf(e.target)+1];x?x.focus():e.target.blur()});
-$('board').addEventListener('click',e=>{const b=e.target.closest('[data-cards]');if(b)openCards(b.dataset.cards)});
+$('board').addEventListener('click',e=>{const b=e.target.closest('[data-cards]');if(b)openCards(b.dataset.cards);const f=e.target.closest('[data-face]');if(f)openFace(f.dataset.face)});
+
+let facing;
+function openFace(id){facing=S.players.find(p=>p.id===id);if(!facing)return;$('ftitle').textContent=facing.emoji+' '+facing.name;$('custom').value='';$('fnote').textContent='';
+  $('faces').innerHTML=FACES.map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===facing.emoji}">${f}</button>`).join('');$('facepick').showModal();$('facepick').scrollTop=0}
+const setFace=f=>{facing.emoji=f;$('toast').hidden=true;render();$('facepick').close()};
+$('faces').onclick=e=>{const b=e.target.closest('[data-f]');if(b)setFace(b.dataset.f)};
+$('randface').onclick=()=>setFace(randomFace(facing.emoji));
+$('usecustom').onclick=()=>{const f=oneEmoji($('custom').value);f?setFace(f):$('fnote').textContent='That isn’t an emoji. Open the emoji keyboard and pick one.'};
+$('custom').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('usecustom').click()}};
 
 $('save').onclick=()=>{
   if(result().win)return act('New game started',reset);
@@ -192,7 +222,7 @@ $('bust').onclick=()=>{delete S.picks[cur.id];setScore(0)};
 
 $('table').addEventListener('click',e=>{const b=e.target.closest('[data-round]');if(!b)return;editing=+b.dataset.round;
   $('etitle').textContent='Round '+(editing+1);
-  $('elines').innerHTML=S.players.map(p=>`<div class="line"><label for="e-${p.id}">${esc(p.name)}</label><input class="score" id="e-${p.id}" data-e="${p.id}" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="0" value="${S.rounds[editing][p.id]||''}"></div>`).join('');
+  $('elines').innerHTML=S.players.map(p=>`<div class="line"><label for="e-${p.id}">${label(p)}</label><input class="score" id="e-${p.id}" data-e="${p.id}" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="0" value="${S.rounds[editing][p.id]||''}"></div>`).join('');
   $('edit').showModal()});
 $('elines').addEventListener('input',e=>e.target.value=digits(e.target.value));
 $('saveedit').onclick=()=>{act('Round '+(editing+1)+' updated',()=>document.querySelectorAll('[data-e]').forEach(i=>S.rounds[editing][i.dataset.e]=+i.value||0));$('edit').close()};
@@ -213,11 +243,19 @@ $('newgame').onclick=()=>{act('New game started',reset);$('settings').close()};
 $('clearall').onclick=()=>{act('Everything cleared',()=>{reset();S.players=[]});$('settings').close()};
 document.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target.tagName==='DIALOG'&&e.detail&&e.clientY<e.target.getBoundingClientRect().top)e.target.closest('dialog').close()});
 
-function start(d){S={...S,...(load()||d?.S||{})};render()}
+// Games saved by version 1 have players without an emoji: give them one and keep everything else.
+function start(d){S={...S,...(load()||d?.S||{})};S.players.forEach(p=>p.emoji||=randomFace());render()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
 
 // Offline: only when the page is on its own web address (not inside another page).
 if(window.top===window&&'serviceWorker'in navigator&&window.isSecureContext){
+  // Never reload by itself: someone may be mid-game. Offer a button once a newer version is stored on the phone.
+  const version=t=>+(t.match(/name="app-version" content="(\d+)"/)||[])[1]||0,mine=version(document.head.innerHTML);
+  const check=async()=>{try{await fetch('./');await new Promise(r=>setTimeout(r,4000));
+    const hit=await caches.match(new URL('./',location).href);if(hit&&version(await hit.text())>mine)$('upd').hidden=false}catch{}};
+  $('doupd').onclick=()=>{store();location.reload()};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+  navigator.serviceWorker.ready.then(check);
   $('offline').textContent='Saving the app for offline use…';
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
     const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;

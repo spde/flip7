@@ -21,6 +21,6 @@ After that it works in flight mode.
 
 ## Changing it
 
-Edit `index.html` and upload again. Phones pick up the new version in the background when they are online, and show it the next time the app is opened.
+Edit `index.html`, raise the number in its `app-version` tag, and upload again. Phones fetch the new version in the background when they are online. The app then shows an Update button, or switches the next time it is opened. It never reloads by itself, and games in progress are kept, so saved data (`flip7-scores-v1`) must stay readable by newer versions.
 
 The embedded font is Lilita One, under the SIL Open Font License.
